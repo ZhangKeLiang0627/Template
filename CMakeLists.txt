@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT
 #
 
-cmake_minimum_required(VERSION 3.31)
+cmake_minimum_required(VERSION 3.5)
 
 project(template_app VERSION 0.0.1 LANGUAGES C CXX)
 
@@ -95,9 +95,30 @@ if(USE_DESKTOP)
     find_package(SDL2 CONFIG REQUIRED)
 
     # =========================
+    # Threads
+    # =========================
+    find_package(Threads REQUIRED)
+
+    # =========================
     # fmt
     # =========================
-    find_package(fmt CONFIG REQUIRED)
+    find_package(fmt 10 QUIET)
+    if(NOT fmt_FOUND)
+        message(STATUS "System fmt too old or missing, fetching from GitHub")
+        FetchContent_Declare(
+            fmt
+            GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+            GIT_TAG        10.1.1
+            GIT_SHALLOW    TRUE
+        )
+        set(FMT_INSTALL OFF CACHE BOOL "" FORCE)
+        set(FMT_TEST OFF CACHE BOOL "" FORCE)
+        set(FMT_DOC OFF CACHE BOOL "" FORCE)
+        FetchContent_MakeAvailable(fmt)
+        if(TARGET fmt AND NOT TARGET fmt::fmt)
+            add_library(fmt::fmt ALIAS fmt)
+        endif()
+    endif()
 
     # =========================
     # ZLIB
@@ -107,12 +128,14 @@ if(USE_DESKTOP)
     # =========================
     # Link safely
     # =========================
+    cmake_policy(SET CMP0079 NEW)
     set(LVGL_DESKTOP_DEPS
         ZLIB::ZLIB
         PNG::PNG
         ${JPEG_TARGET}
         Freetype::Freetype
         SDL2::SDL2
+        Threads::Threads
     )
 
     foreach(dep IN LISTS LVGL_DESKTOP_DEPS)
